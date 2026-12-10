@@ -1,0 +1,10 @@
+{
+  "class_names": [
+    "glioma",
+    "meningioma",
+    "notumor",
+    "pituitary"
+  ],
+  "img_size": 224,
+  "input_range": "0-255, RGB, normalisasi sudah di dalam model"
+}

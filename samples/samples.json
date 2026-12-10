@@ -1,0 +1,110 @@
+[
+  {
+    "filename": "glioma_axial.jpg",
+    "true_label": "glioma",
+    "plane": "axial",
+    "source": "Radiopaedia.org",
+    "license": "CC BY-NC-SA 3.0",
+    "source_url": "https://radiopaedia.org",
+    "_TODO": "replace source_url with the exact case URL and add the case author to source"
+  },
+  {
+    "filename": "glioma_coronal.jpg",
+    "true_label": "glioma",
+    "plane": "coronal",
+    "source": "Radiopaedia.org",
+    "license": "CC BY-NC-SA 3.0",
+    "source_url": "https://radiopaedia.org",
+    "_TODO": "replace source_url with the exact case URL and add the case author to source"
+  },
+  {
+    "filename": "glioma_sagittal.jpg",
+    "true_label": "glioma",
+    "plane": "sagittal",
+    "source": "Radiopaedia.org",
+    "license": "CC BY-NC-SA 3.0",
+    "source_url": "https://radiopaedia.org",
+    "_TODO": "replace source_url with the exact case URL and add the case author to source"
+  },
+  {
+    "filename": "meningioma_axial.jpeg",
+    "true_label": "meningioma",
+    "plane": "axial",
+    "source": "Radiopaedia.org",
+    "license": "CC BY-NC-SA 3.0",
+    "source_url": "https://radiopaedia.org",
+    "_TODO": "replace source_url with the exact case URL and add the case author to source"
+  },
+  {
+    "filename": "meningioma_coronal.jpeg",
+    "true_label": "meningioma",
+    "plane": "coronal",
+    "source": "Radiopaedia.org",
+    "license": "CC BY-NC-SA 3.0",
+    "source_url": "https://radiopaedia.org",
+    "_TODO": "replace source_url with the exact case URL and add the case author to source"
+  },
+  {
+    "filename": "meningioma_sagittal.jpeg",
+    "true_label": "meningioma",
+    "plane": "sagittal",
+    "source": "Radiopaedia.org",
+    "license": "CC BY-NC-SA 3.0",
+    "source_url": "https://radiopaedia.org",
+    "_TODO": "replace source_url with the exact case URL and add the case author to source"
+  },
+  {
+    "filename": "pituitary_axial.jpg",
+    "true_label": "pituitary",
+    "plane": "axial",
+    "source": "Radiopaedia.org",
+    "license": "CC BY-NC-SA 3.0",
+    "source_url": "https://radiopaedia.org",
+    "_TODO": "replace source_url with the exact case URL and add the case author to source"
+  },
+  {
+    "filename": "pituitary_coronal.jpg",
+    "true_label": "pituitary",
+    "plane": "coronal",
+    "source": "Radiopaedia.org",
+    "license": "CC BY-NC-SA 3.0",
+    "source_url": "https://radiopaedia.org",
+    "_TODO": "replace source_url with the exact case URL and add the case author to source"
+  },
+  {
+    "filename": "pituitary_sagittal.jpg",
+    "true_label": "pituitary",
+    "plane": "sagittal",
+    "source": "Radiopaedia.org",
+    "license": "CC BY-NC-SA 3.0",
+    "source_url": "https://radiopaedia.org",
+    "_TODO": "replace source_url with the exact case URL and add the case author to source"
+  },
+  {
+    "filename": "notumor_axial.jpg",
+    "true_label": "notumor",
+    "plane": "axial",
+    "source": "Brain Tumor MRI Dataset (Kaggle), test split, Te-no_35.jpg",
+    "license": "see the Kaggle dataset page",
+    "source_url": "https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset",
+    "in_dataset": true
+  },
+  {
+    "filename": "notumor_coronal.jpg",
+    "true_label": "notumor",
+    "plane": "coronal",
+    "source": "Brain Tumor MRI Dataset (Kaggle), test split, Te-no_77.jpg",
+    "license": "see the Kaggle dataset page",
+    "source_url": "https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset",
+    "in_dataset": true
+  },
+  {
+    "filename": "notumor_sagittal.jpg",
+    "true_label": "notumor",
+    "plane": "sagittal",
+    "source": "Brain Tumor MRI Dataset (Kaggle), test split, Te-no_121.jpg",
+    "license": "see the Kaggle dataset page",
+    "source_url": "https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset",
+    "in_dataset": true
+  }
+]

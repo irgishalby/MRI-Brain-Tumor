@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.nicegui/
+.DS_Store
+.vscode/
+.idea/
