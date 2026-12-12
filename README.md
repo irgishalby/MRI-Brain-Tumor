@@ -1,13 +1,3 @@
----
-title: Brain MRI Tumor Classifier (unfinished)
-emoji: 🧠
-colorFrom: green
-colorTo: gray
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Klasifikasi Tumor Otak dari Citra MRI
 
 Aplikasi web untuk mengklasifikasikan citra MRI otak ke empat kelas: **glioma**, **meningioma**, **tumor pituitari**, dan **tanpa tumor**. Ada dua model Keras di dalamnya, CNN sederhana sebagai pembanding dan DenseNet121 hasil *fine-tuning*. Setiap prediksi dilengkapi heatmap Grad-CAM yang menunjukkan bagian citra yang paling memengaruhi jawaban model.
