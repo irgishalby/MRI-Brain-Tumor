@@ -39,13 +39,13 @@ def how_page():
     how = m["how_it_works"]
     with frame("/how-it-works"):
         with ui.element("section").classes("section"):
-            heading("How it works", "From raw scans to a prediction in six steps.", level=1)
+            heading("How it works", f"From raw scans to a prediction in {len(how['pipeline'])} steps.", level=1)
             steps = "".join(f"<li><div><b>{escape(s['step'])}</b><span class='t-small'>{escape(s['detail'])}</span></div></li>"
                             for s in how["pipeline"])
             html(f'<ol class="steps">{steps}</ol>')
 
         with ui.element("section").classes("section"):
-            heading("Four ideas behind it")
+            heading("Key ideas")
             items = "".join(f"<div><dt>{escape(c['title'])}</dt><dd>{escape(c['text'])}</dd></div>" for c in how["concepts"])
             html(f'<dl class="defs">{items}</dl>')
 
@@ -54,15 +54,21 @@ def how_page():
             for key, mod in m["models"].items():
                 h = m["history"].get(key)
                 html(escape(mod["name"]), tag="h3").classes("t-h3 m-0")
+                if mod.get("training"):
+                    html(escape(mod["training"]), tag="p").classes("t-body muted m-0")
+                if isinstance(h, str):  # figure exported from the notebook instead of per-epoch numbers
+                    ui.image(f"/{h}").classes("w-full rounded-lg").props(f'alt="{mod["name"]} training curves"')
+                    continue
                 if not h:
-                    todo(f"history.{key} in data/metrics.json")
+                    todo(f"history.{key} in data/metrics.json (per-epoch accuracy and loss)")
                     continue
                 with ui.element("div").classes("grid-2"):
                     history_chart("Accuracy", h, ("accuracy", "val_accuracy"), True)
                     history_chart("Loss", h, ("loss", "val_loss"), False)
 
         with ui.element("section").classes("section"):
-            heading("Where the model looked", "Drag across each scan to compare the heatmap with the original.")
+            heading(how.get("gallery_title", "Where the model looked"),
+                    how.get("gallery_lead", "Drag across each scan to compare the heatmap with the original."))
             if not how["gallery"]:
                 todo("how_it_works.gallery in data/metrics.json (images in assets/)")
             else:
@@ -82,6 +88,6 @@ def how_page():
                     html(f'<div class="gallery">{figs}</div>')
 
         with ui.element("section").classes("section"):
-            heading("What didn't work")
-            items = "".join(f"<li>{escape(x)}</li>" for x in how["didnt_work"])
-            html(f'<div class="prose"><ul>{items}</ul></div>')
+            heading("What I tried")
+            items = "".join(f"<li>{escape(x)}</li>" for x in how["what_i_tried"])
+            html(f'<div class="prose"><ol>{items}</ol></div>')

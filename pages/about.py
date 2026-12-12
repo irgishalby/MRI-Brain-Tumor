@@ -25,7 +25,9 @@ def about_page():
         for title, text in (("The problem", a["problem"]), ("Limitations", a["limitations"])):
             with ui.element("section").classes("section"):
                 heading(title)
-                html(f"<p>{escape(text)}</p>").classes("prose")
+                body = (f"<ul>{''.join(f'<li>{escape(x)}</li>' for x in text)}</ul>" if isinstance(text, list)
+                        else f"<p>{escape(text)}</p>")
+                html(body).classes("prose")
 
         with ui.element("section").classes("section"):
             heading("Dataset")

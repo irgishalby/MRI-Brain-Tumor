@@ -7,26 +7,26 @@ document.addEventListener("input", (e) => {
   }
 });
 
-// Drop zone: forward dropped files to the hidden NiceGUI uploader.
+// Drop zones (any element with data-upload): forward dropped files to the hidden NiceGUI uploader.
 ["dragenter", "dragover"].forEach((t) =>
   document.addEventListener(t, (e) => {
-    const zone = e.target.closest && e.target.closest(".drop");
+    const zone = e.target.closest && e.target.closest("[data-upload]");
     if (!zone) return;
     e.preventDefault();
     zone.classList.add("over");
   })
 );
 document.addEventListener("dragleave", (e) => {
-  const zone = e.target.closest && e.target.closest(".drop");
+  const zone = e.target.closest && e.target.closest("[data-upload]");
   if (zone && !zone.contains(e.relatedTarget)) zone.classList.remove("over");
 });
 document.addEventListener("drop", (e) => {
-  const zone = e.target.closest && e.target.closest(".drop");
+  const zone = e.target.closest && e.target.closest("[data-upload]");
   if (!zone) return;
   e.preventDefault();
   zone.classList.remove("over");
   const up = getElement(Number(zone.dataset.upload));
-  if (up && e.dataTransfer.files.length) up.$refs.qRef.addFiles([e.dataTransfer.files[0]]);
+  if (up && e.dataTransfer.files.length) up.$refs.qRef.addFiles([...e.dataTransfer.files].slice(0, 3));
 });
 
 // Anatomy explainer: tapping a class keeps it highlighted (hover does the same on desktop).

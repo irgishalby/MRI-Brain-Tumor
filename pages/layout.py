@@ -27,8 +27,8 @@ ui.add_head_html("""
 <!-- non-blocking font load: a slow fonts CDN must not delay the app scripts -->
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"
       media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/static/app.css?v=3">
-<script src="/static/app.js?v=3" defer></script>
+<link rel="stylesheet" href="/static/app.css?v=6">
+<script src="/static/app.js?v=6" defer></script>
 """, shared=True)
 
 
@@ -63,7 +63,7 @@ def frame(current: str):
     with ui.element("header").classes("topbar w-full"):
         with ui.element("div").classes("topbar-inner"):
             html(f'<a class="brand" href="/">{BRAND_MARK}<span>Brain MRI Classifier</span></a>')
-            html(f'<nav class="nav" aria-label="Main">{links}</nav>')
+            html(f'<nav class="nav" aria-label="Main">{links}</nav>').classes("ml-auto")  # wrapper div: push nav right
             with ui.element("button").classes("icon-btn theme-btn").props('aria-label="Switch light or dark theme"') \
                     .on("click", toggle_dark):
                 ui.icon("contrast")

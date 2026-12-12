@@ -56,12 +56,16 @@ def results_page():
             heading("Side by side", "Test split, 1,584 images the models never trained on.")
             metrics = [
                 ("Accuracy", "accuracy", pct, max),
+                ("Macro precision", "macro_precision", lambda v: f"{v:.3f}", max),
+                ("Macro recall", "macro_recall", lambda v: f"{v:.3f}", max),
                 ("Macro F1", "macro_f1", lambda v: f"{v:.3f}", max),
                 ("ROC-AUC", "roc_auc", lambda v: f"{v:.3f}", max),
                 ("Missed tumors", "missed_tumors", str, min),
+                ("Attention inside brain", "attention_inside_brain", pct, max),
                 ("Parameters", "params", lambda v: f"{v:,}", None),
                 ("Time per image", "ms_per_image", lambda v: f"{v:.1f} ms", min),
             ]
+            metrics = [x for x in metrics if all(x[1] in v for v in models.values())]
             head = "".join(f"<th scope=col>{escape(v['name'])}</th>" for v in models.values())
             body = ""
             for label, key, fmt, better in metrics:
@@ -70,8 +74,7 @@ def results_page():
                 body += f"<tr><th scope=row>{label}</th>{cells}</tr>"
             html(f'<div class="table-wrap"><table class="table"><thead><tr><th scope=col>Metric</th>{head}</tr></thead>'
                  f'<tbody>{body}</tbody></table></div>'
-                 '<p class="t-small m-0">The better value in each row is highlighted. The CNN is 12 times smaller and about '
-                 '6 times faster; DenseNet121 is more accurate and still well under a tenth of a second per scan.</p>')
+                 f'<p class="t-small m-0">The better value in each row is highlighted. {escape(m.get("table_note", ""))}</p>')
 
         with ui.element("section").classes("section"):
             heading("Where the mistakes are", "Rows are the true class, columns what the model predicted.")
@@ -105,15 +108,44 @@ def results_page():
             if recall.get("note"):
                 html(escape(recall["note"]), tag="p").classes("t-body muted m-0")
 
+        fix = m.get("preprocessing_fix")
+        if fix:
+            with ui.element("section").classes("section"):
+                heading("Before vs after the preprocessing fix", fix.get("description"))
+                rows = "".join(
+                    f'<tr><th scope=row>{escape(models[k]["name"])}</th>'
+                    f'<td>{pct(fix[k]["accuracy"][0])}</td><td class="win">{pct(fix[k]["accuracy"][1])}</td>'
+                    f'<td>{fix[k]["missed_tumors"][0]}</td><td class="win">{fix[k]["missed_tumors"][1]}</td></tr>'
+                    for k in models if k in fix)
+                html('<div class="table-wrap"><table class="table"><thead><tr><th scope=col>Model</th>'
+                     '<th scope=col>Accuracy v1</th><th scope=col>Accuracy v2</th>'
+                     '<th scope=col>Missed tumors v1</th><th scope=col>Missed tumors v2</th></tr></thead>'
+                     f'<tbody>{rows}</tbody></table></div>')
+
         with ui.element("section").classes("section"):
             ext = m["external_test"]
-            heading("Outside the dataset", ext.get("description"))
+            heading("External test", ext.get("description"))
             if not any(ext.get(k) for k in models):
-                todo("external_test in data/metrics.json")
+                todo("external_test in data/metrics.json (run python scripts/evaluate_samples.py)")
             else:
                 cells = "".join(
                     f'<div class="flex flex-col"><span class="t-display">{ext[k]["correct"]}/{ext[k]["total"]}</span>'
                     f'<span class="muted">correct, {escape(models[k]["name"])}</span></div>' for k in models if ext.get(k))
                 html(f'<div class="flex flex-wrap gap-12">{cells}</div>')
+                if ext.get("images"):
+                    def cell(r, k):
+                        x = r[k]
+                        mark = '<span class="ok-mark">✓</span>' if x["correct"] else '<span class="bad-mark">✗</span>'
+                        return f'<td>{mark} {pretty(x["pred"])} <span class="muted">{pct(x["confidence"])}</span></td>'
+                    body = "".join(
+                        f'<tr><th scope=row>{pretty(r["true_label"])}{", " + escape(r["view"]) if r.get("view") else ""}'
+                        f'{" *" if r.get("in_dataset") else ""}</th>'
+                        f'{cell(r, "cnn")}{cell(r, "densenet")}'
+                        f'<td>{pct(r["densenet"]["attention"])}</td><td>{pct(r["densenet_detail"]["attention"])}</td></tr>'
+                        for r in ext["images"])
+                    html('<div class="table-wrap"><table class="table ext"><thead><tr><th scope=col>Image (true label)</th>'
+                         f'<th scope=col>{escape(models["cnn"]["name"])}</th><th scope=col>{escape(models["densenet"]["name"])}</th>'
+                         '<th scope=col>Attention in brain</th><th scope=col>Detail mode</th></tr></thead>'
+                         f'<tbody>{body}</tbody></table></div>')
                 if ext.get("note"):
                     html(escape(ext["note"]), tag="p").classes("t-body muted m-0")

@@ -23,60 +23,68 @@ Indonesia kekurangan dokter spesialis radiologi. Menurut Profil Kesehatan Indone
 
 Datanya [Brain Tumor MRI Dataset](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset) dari Kaggle, berisi 7.200 citra. Sebanyak 187 citra duplikat dibuang lewat pengecekan hash MD5, jadi tersisa 7.013 citra tanpa tumpang tindih antara data latih dan data uji. Pembagiannya 4.343 latih, 1.086 validasi, dan 1.584 uji.
 
-Hasil pada 1.584 citra uji:
+Hasil pada 1.584 citra uji (versi 2, setelah perbaikan preprocessing):
 
 | Metrik | CNN Baseline | DenseNet121 |
 |---|---:|---:|
-| Akurasi | 87,6% | **95,1%** |
-| Macro F1 | 0,872 | **0,950** |
-| ROC-AUC | 0,960 | **0,989** |
-| Tumor terlewat (tumor diprediksi "tanpa tumor") | 86 | **38** |
+| Akurasi | 88,3% | **96,2%** |
+| Macro F1 | 0,879 | **0,962** |
+| ROC-AUC | 0,973 | **0,991** |
+| Tumor terlewat (tumor diprediksi "tanpa tumor") | 54 | **15** |
+| Perhatian Grad-CAM di dalam otak (acak = 45,3%) | 58,5% | **64,7%** |
 | Jumlah parameter | **583.204** | 7.300.932 |
-| Waktu per citra | **2,6 ms** | 16,9 ms |
+| Waktu per citra (notebook, batch) | **2,95 ms** | 16,33 ms |
 
-Angka yang paling penting menurut kami adalah tumor yang terlewat. Pasien yang tumornya terlewat tidak akan dirujuk, dan itu kesalahan paling mahal dalam skrining. DenseNet121 memangkasnya dari 86 jadi 38. Kelas tersulit untuk kedua model tetap glioma (recall 85% untuk DenseNet, 72% untuk CNN).
+Angka yang paling penting menurut kami adalah tumor yang terlewat. Pasien yang tumornya terlewat tidak akan dirujuk, dan itu kesalahan paling mahal dalam skrining. DenseNet121 hanya melewatkan 15, CNN 54. Sebelum perbaikan preprocessing angkanya 38 dan 86. Kelas tersulit tetap glioma (recall 88% untuk DenseNet, 79% untuk CNN).
 
-Ada satu hasil yang kurang enak, dan kami tampilkan apa adanya. Pada 9 scan tumor dari Radiopaedia yang tidak pernah dilihat saat pelatihan, CNN benar 7 dari 9 sedangkan DenseNet121 hanya 5 dari 9. Sampelnya terlalu kecil untuk disebut benchmark. Tapi hasil ini cukup jadi pengingat bahwa model perlu divalidasi ulang dengan data dari mesin MRI rumah sakit di Indonesia sebelum dipakai sungguhan.
+Pada 12 contoh di aplikasi (3 kasus Radiopaedia yang tidak pernah dilihat saat pelatihan: glioma batang otak eksofitik, meningioma, dan metastasis pituitari, masing-masing 3 potongan; plus 3 scan tanpa tumor dari data uji Kaggle), kedua model benar 11 dari 12, tapi salahnya di gambar berbeda. DenseNet121 menebak glioma axial sebagai tumor pituitari, sedangkan CNN menebak meningioma axial sebagai tanpa tumor dengan keyakinan 100%. Sampelnya terlalu kecil untuk disebut benchmark, dan model tetap perlu divalidasi dengan data dari mesin MRI rumah sakit di Indonesia.
 
 ## Hasil
 
 ![Confusion matrix](docs/confusion-matrix.png)
 
-Baris adalah kelas sebenarnya, kolom adalah prediksi. Sebagian besar kesalahan DenseNet121 ada di baris glioma: 31 glioma diprediksi tanpa tumor dan 25 diprediksi meningioma.
+Baris adalah kelas sebenarnya, kolom adalah prediksi. Sebagian besar kesalahan DenseNet121 ada di baris glioma: 33 glioma diprediksi meningioma dan 13 diprediksi tanpa tumor.
 
 ![Halaman hasil](docs/screenshot-hasil.jpg)
 
 ## Cara kerja
 
 1. **Dataset.** 7.200 citra MRI, 4 kelas.
-2. **Buang duplikat.** 187 citra identik dihapus berdasarkan hash file.
-3. **Split.** 20% data latih dipakai sebagai validasi, proporsi kelas dijaga.
-4. **Augmentasi.** Saat pelatihan citra dibalik, diputar sedikit, dan di-zoom secara acak. Validasi dan uji tidak diaugmentasi.
-5. **Pelatihan.** CNN dilatih dari nol. DenseNet121 dilatih dua tahap: tahap 1 hanya melatih lapisan klasifikasi baru, tahap 2 membuka blok `conv4` dan `conv5` dengan *learning rate* kecil.
-6. **Evaluasi.** Akurasi, F1, ROC-AUC, dan jumlah tumor yang terlewat pada data uji.
+2. **Buang duplikat.** 187 citra identik dihapus berdasarkan hash file, tersisa 7.013.
+3. **Split.** 20% data latih dipakai sebagai validasi, proporsi kelas dijaga: 4.343 latih, 1.086 validasi, 1.584 uji.
+4. **Preprocessing.** Grayscale, ambil blob kepala terbesar (garis penggaris dan teks dibuang), potong ke kotaknya, *contrast stretch* persentil 1–99, pad jadi persegi, resize 224×224. Fungsi yang sama dipakai aplikasi (`preprocessing.py`).
+5. **Augmentasi.** Saat pelatihan citra dibalik, diputar, di-zoom, digeser, dan diubah kontras serta kecerahannya secara acak. Validasi dan uji tidak diaugmentasi.
+6. **Pelatihan.** CNN dilatih dari nol. DenseNet121 dilatih dua tahap: tahap 1 hanya melatih kepala klasifikasi baru, tahap 2 membuka blok `conv3` sampai `conv5` dengan *learning rate* 2e-5. *Label smoothing* 0,1 dan dropout 0,5.
+7. **Evaluasi.** Akurasi, F1, ROC-AUC, jumlah tumor terlewat, dan persentase perhatian Grad-CAM di dalam otak.
 
 ![Kurva pelatihan DenseNet121](docs/kurva-densenet.png)
 
-Garis putus-putus menandai mulainya *fine-tuning*. Setelah itu akurasi latih hampir 100% sementara validasi naik turun, tanda awal overfitting. *Early stopping* mengembalikan bobot ke epoch terbaik (epoch 14 di tahap 2).
+Garis putus-putus menandai mulainya *fine-tuning*. Epoch terbaik tahap 2 adalah 28 dari 38: akurasi latih 99,9%, validasi 98,3%.
 
 ### Grad-CAM
 
 ![Contoh Grad-CAM](docs/gradcam-benar.png)
 
-Grad-CAM menunjukkan area yang mendorong model ke jawabannya. Contoh paling bawah menarik: prediksinya benar (tumor pituitari), tapi panas di dahi, bukan di kelenjar pituitari. Karena itu heatmap juga perlu dicek, bukan cuma label akhirnya.
+Grad-CAM menunjukkan area yang mendorong model ke jawabannya (gambar di atas dari notebook, layer `conv4_block24_concat`). Aplikasi memakai layer `relu` (7×7×1024) untuk DenseNet dan Conv2D terakhir (`conv2d_6`, 28×28×256) untuk CNN, plus *Detail mode* dengan `conv4_block24_concat` (14×14×1024). Di bawah setiap heatmap ada persentase perhatian di dalam otak. Di bawah 50% muncul peringatan *low reliability*.
 
-### Yang tidak berhasil
+### Yang sudah dicoba
 
-- Menambahkan BatchNorm ke CNN membuat akurasi validasi naik turun antar epoch, jadi dibuang.
-- DenseNet121 beku dengan kepala `Dense(4)` saja mentok di akurasi latih 84%. Setelah ditambah `Dense(256)`, naik ke 93%.
-- CNN mendapat 94% di validasi tapi 88% di data uji. Validasi saja ternyata terlalu optimis.
+1. Grad-CAM menunjukkan perhatian di pojok dan tengkorak, jadi ditambahkan crop otak, normalisasi kontras, dan augmentasi yang lebih kuat. Akurasi naik sedikit dan tumor terlewat turun (CNN 86 → 54, DenseNet 38 → 15).
+2. Diagnostik dataset: 86–97% citra tumor berukuran 512×512 dan kebanyakan T1 kontras, sedangkan citra tanpa tumor kebanyakan FLAIR/T2 dengan sekitar 250 ukuran berbeda. Model bisa belajar jenis scan, bukan tumornya.
+3. Bug Grad-CAM: versi pertama memakai Conv2D terakhir DenseNet (`conv5_block16_2_conv`, layer 32 channel di dalam satu blok), hasilnya acak. Diperbaiki dengan feature map akhir (`relu`).
+4. Membandingkan layer Grad-CAM `relu` (7×7) dan `conv4` (14×14) tanpa melatih ulang.
+5. BatchNorm di CNN membuat validasi naik turun, jadi dibuang.
+6. Kepala yang lebih kuat (`Dense(256)`) dan membuka `conv3`–`conv5` membuat DenseNet jelas mengalahkan CNN.
 
 ## Fitur aplikasi
 
-- **Prediksi** dengan unggah gambar (atau seret ke penampil) atau pilih salah satu dari 12 sampel. Sembilan sampel tumor diambil dari Radiopaedia, tiga sampel tanpa tumor dari data uji.
-- **Penampil scan** dengan penggeser untuk membandingkan citra asli dan Grad-CAM.
+- **Prediksi 1–3 citra dari pasien yang sama** (axial / coronal / sagittal), lewat unggah, seret, atau klik salah satu contoh kasus. Tiap citra diproses terpisah dan dapat kartu hasil sendiri: prediksi, keyakinan, 4 bar probabilitas, waktu inferensi, citra hasil preprocessing, dan overlay Grad-CAM di atasnya.
+- **Hasil gabungan** (2+ citra): rata-rata vektor probabilitas. Muncul peringatan "Views disagree" jika prediksi antar citra berbeda.
+- **Preprocessing sama persis dengan pelatihan** (`preprocessing.py`): potong area otak, normalisasi kontras, pad jadi persegi, resize 224×224.
 - **Bandingkan kedua model** pada citra yang sama.
-- **Tanda triase**: "Priority referral to radiologist recommended" muncul jika model memprediksi tumor atau keyakinannya di bawah 70%. Ambangnya ada di konstanta `TRIAGE_THRESHOLD` di `pages/predict.py`.
+- **Detail mode** untuk DenseNet: heatmap dari `conv4_block24_concat` (14×14), lebih tajam tapi lebih menyebar di sebagian gambar.
+- **Cek keandalan**: persentase perhatian Grad-CAM di dalam otak di bawah setiap heatmap, dengan peringatan jika di bawah `RELIABILITY_THRESHOLD` (0,50) di `config.py`.
+- **Tanda triase**: "Priority referral to radiologist recommended" muncul jika ada citra dengan probabilitas salah satu kelas tumor ≥ 0,5, atau keyakinan gabungan di bawah 0,70. Kedua ambang ada di `config.py`.
 - Halaman **Results**, **How it works**, dan **About**. Semua angka dan teksnya dibaca dari `data/metrics.json`.
 - Tema terang dan gelap, nyaman dipakai di HP (navigasi bawah, tombol minimal 44 px).
 - Gambar yang diunggah hanya diproses di memori dan tidak disimpan.
@@ -88,7 +96,7 @@ Antarmuka aplikasi memakai bahasa Inggris.
 Butuh Python 3.11.
 
 ```bash
-python -m venv .venv
+py -3.11 -m venv .venv          # Windows; macOS/Linux: python3.11 -m venv .venv
 .venv\Scripts\activate          # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 python app.py
@@ -104,21 +112,38 @@ Cek modul inferensi (tanpa TensorFlow):
 python inference.py
 ```
 
+Cek preprocessing terhadap notebook. Skrip ini menyimpan grid sebelum | sesudah untuk 3 sampel (atau gambar yang kamu berikan):
+
+```bash
+python check_preprocessing.py
+python check_preprocessing.py samples/glioma_axial.jpg --out preprocess_check.png
+```
+
+Uji semua sampel dengan model asli dan tulis hasilnya ke `data/metrics.json` → `external_test` (tampil di halaman Results):
+
+```bash
+python scripts/evaluate_samples.py
+```
+
 ## Mengganti atau menambah isi
 
-**Model.** Simpan `cnn_baseline.keras`, `densenet121_finetuned.keras`, dan `model_info.json` di `models/`. Versi Keras di `requirements.txt` (3.15.1) harus sama dengan versi saat model disimpan. Detail ada di [models/README.md](models/README.md).
+**Model.** Simpan `cnn_baseline.keras`, `densenet121_finetuned.keras`, dan `model_info.json` di `models/`. Model harus dilatih dengan `preprocess_np` yang sama seperti di `preprocessing.py`. Versi Keras di `requirements.txt` (3.15.1) harus sama dengan versi saat model disimpan. Detail ada di [models/README.md](models/README.md).
 
 **Angka setelah melatih ulang.** Ubah `data/metrics.json`, lalu muat ulang halaman. Server tidak perlu di-restart.
 
-**Sampel.** Taruh gambar di `samples/` dan daftarkan di `samples/samples.json`. Aturan lisensinya ada di [samples/README.md](samples/README.md).
+**Pengaturan.** Ambang triase, layer Grad-CAM (`relu`, dan `conv4_block24_concat` untuk Detail mode), ambang keandalan, dan ukuran citra ada di `config.py`. Parameter preprocessing adalah nilai default `preprocess_np` di `preprocessing.py`.
+
+**Sampel.** Taruh gambar di `samples/` dan daftarkan di `samples/samples.json`. Citra dengan `case_id` sama dimuat bersama sebagai satu pasien. Aturan lisensinya ada di [samples/README.md](samples/README.md).
 
 ## Deploy ke Hugging Face Spaces
 
 1. Buat Space baru di https://huggingface.co/new-space, pilih SDK **Docker** (template kosong).
 2. Clone Space-nya, salin isi proyek ini ke dalamnya. Blok YAML di bagian atas README ini wajib ada.
-3. File `.keras` berukuran besar dan dilacak dengan Git LFS (sudah diatur di `.gitattributes`):
+3. File `.keras` besar (`densenet121_finetuned.keras` 85 MB) dan Spaces menolak file di atas 10 MB tanpa Git LFS. `.gitattributes` sudah berisi aturannya; kalau belum ada, jalankan `git lfs track "*.keras"`:
    ```bash
    git lfs install
+   git lfs track "*.keras"
+   git add .gitattributes
    git add .
    git commit -m "Deploy app"
    git push
@@ -136,23 +161,28 @@ docker run -p 7860:7860 mri-app
 
 ```
 app.py              titik masuk (route, file statis, ui.run)
-inference.py        memuat model, preprocessing, prediksi, Grad-CAM, mode demo
+config.py           semua konstanta yang bisa diatur (ambang triase, layer Grad-CAM, ukuran citra)
+preprocessing.py    preprocess_np: sama persis dengan notebook pelatihan
+inference.py        memuat model, prediksi, Grad-CAM, cek perhatian di dalam otak, mode demo
+check_preprocessing.py  simpan sebelum | sesudah preprocessing untuk dicek
+scripts/evaluate_samples.py  uji semua sampel, tulis external_test ke metrics.json
 pages/              satu file per halaman + layout bersama
 static/             app.css (desain) dan app.js (penggeser, drag and drop)
 data/metrics.json   semua angka dan teks halaman 2 sampai 4
 models/             file .keras (Git LFS)
 samples/            12 sampel + samples.json
-assets/gallery/     potongan Grad-CAM dari notebook untuk galeri
+assets/gallery/     Grad-CAM versi pertama (sebelum perbaikan) untuk galeri
+assets/curves/      kurva pelatihan dari notebook
 notebook/           notebook pelatihan (.ipynb) dan versi HTML-nya
 docs/               gambar untuk README ini
 ```
 
 ## Keterbatasan
 
-- Dilatih dengan dataset publik global, bukan data pasien Indonesia.
-- Hasil pada 9 scan Radiopaedia jauh lebih rendah daripada di data uji, terutama untuk DenseNet121.
-- Grad-CAM hanya menunjukkan area yang berpengaruh. Heatmap tidak membuktikan model "mengerti" tumornya.
-- Ini sistem bantu keputusan untuk eksperimen. Bukan pengganti dokter spesialis radiologi.
+- Citra tanpa tumor berasal dari sumber dan jenis MRI yang berbeda (kebanyakan FLAIR/T2) dibanding citra tumor (kebanyakan T1 kontras, 512×512). Kedua model sebagian belajar jenis scan: beberapa glioma T2 diprediksi tanpa tumor. Preprocessing mengurangi masalah ini, tapi tidak menghilangkannya.
+- Glioma kelas terlemah (recall DenseNet 88%).
+- Grad-CAM hanya bisa mengukur apakah model melihat ke dalam otak, bukan ke tumornya, karena dataset tidak punya mask tumor. Sekitar 35–40% perhatian DenseNet masih jatuh di luar otak.
+- Belum divalidasi dengan mesin MRI rumah sakit di Indonesia. Bukan alat medis.
 
 ## Kredit
 
