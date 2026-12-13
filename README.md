@@ -1,20 +1,12 @@
----
-title: Brain MRI Tumor Classifier
-emoji: 🧠
-colorFrom: green
-colorTo: gray
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Klasifikasi Tumor Otak dari Citra MRI
 
-Aplikasi web untuk mengklasifikasikan citra MRI otak ke empat kelas: **glioma**, **meningioma**, **tumor pituitari**, dan **tanpa tumor**. Ada dua model Keras di dalamnya, CNN sederhana sebagai pembanding dan DenseNet121 hasil *fine-tuning*. Setiap prediksi dilengkapi heatmap Grad-CAM yang menunjukkan bagian citra yang paling memengaruhi jawaban model.
+Aplikasi web untuk mengklasifikasikan citra MRI otak ke empat kelas: **glioma**, **meningioma**, **tumor pituitari**, dan **tanpa tumor**. Ada dua model: CNN sederhana sebagai pembanding dan DenseNet121 hasil *fine-tuning*. Setiap prediksi dilengkapi heatmap Grad-CAM dan catatan singkat yang menjelaskan ke mana model melihat, jadi kelihatan apakah jawaban yang benar itu benar karena alasan yang tepat.
 
-**Demo:** https://huggingface.co/spaces/irgishalby/brain-mri-tumor-classifier (model berjalan langsung di browser, gambar tidak diunggah ke mana pun)
+**Demo:** https://irgishalby-brain-mri-tumor-classifier.static.hf.space/
 
-![Halaman prediksi](docs/screenshot-prediksi.png)
+Model berjalan langsung di browser. Gambar yang kamu unggah tidak dikirim ke server mana pun.
+
+![Halaman prediksi](docs/screenshot-prediksi.jpg)
 
 > **Penting:** ini proyek akademik. Bukan alat medis dan tidak boleh dipakai untuk diagnosis klinis.
 
@@ -38,22 +30,45 @@ Hasil pada 1.584 citra uji (versi 2, setelah perbaikan preprocessing):
 
 Angka yang paling penting menurut kami adalah tumor yang terlewat. Pasien yang tumornya terlewat tidak akan dirujuk, dan itu kesalahan paling mahal dalam skrining. DenseNet121 hanya melewatkan 15, CNN 54. Sebelum perbaikan preprocessing angkanya 38 dan 86. Kelas tersulit tetap glioma (recall 88% untuk DenseNet, 79% untuk CNN).
 
-Pada 12 contoh di aplikasi (3 kasus Radiopaedia yang tidak pernah dilihat saat pelatihan: glioma batang otak eksofitik, meningioma, dan metastasis pituitari, masing-masing 3 potongan; plus 3 scan tanpa tumor dari data uji Kaggle), kedua model benar 11 dari 12, tapi salahnya di gambar berbeda. DenseNet121 menebak glioma axial sebagai tumor pituitari, sedangkan CNN menebak meningioma axial sebagai tanpa tumor dengan keyakinan 100%. Sampelnya terlalu kecil untuk disebut benchmark, dan model tetap perlu divalidasi dengan data dari mesin MRI rumah sakit di Indonesia.
+Akurasi saja ternyata menipu. Pada 12 contoh di aplikasi (3 kasus Radiopaedia yang tidak pernah dilihat saat pelatihan, masing-masing 3 potongan, plus 3 scan tanpa tumor dari data uji Kaggle), kedua model benar 11 dari 12. Tapi heatmap-nya bercerita lain. Pada kasus glioma batang otak, DenseNet121 menebak benar di dua potongan sambil melihat jauh dari tumornya: sekali ke jaringan otak bagian dalam, sekali ke dahi dan rongga mata. Di potongan ketiga ia salah menebak tumor pituitari. CNN menebak meningioma axial sebagai tanpa tumor dengan keyakinan 100%. Sampelnya terlalu kecil untuk disebut benchmark, dan model tetap perlu divalidasi dengan data dari mesin MRI rumah sakit di Indonesia.
+
+## Membaca hasil
+
+![Kartu hasil per citra](docs/screenshot-penjelasan.jpg)
+
+Tiap citra dapat kartu sendiri:
+
+- **Preprocessed**: citra setelah dipotong dan dinormalisasi, persis yang masuk ke model.
+- **DenseNet Heatmap / CNN Heatmap**: Grad-CAM tiap model. Merah berarti area yang paling mendorong jawaban.
+- **Kotak merah** (hanya di contoh kasus tumor): lokasi tumor yang kami tandai manual. Kotaknya perkiraan, bukan batas tumor yang tepat.
+- **Persentase jaringan otak**: berapa bagian dari area yang dilihat model jatuh di dalam otak, bukan di tengkorak, kulit kepala, atau latar.
+- **Label penilaian**, empat tingkat untuk contoh kasus:
+  - *Correct, right reason*: benar, dan heatmap menunjuk ke tumornya.
+  - *Correct, but wrong reason*: benar, tapi model melihat ke tempat lain.
+  - *Correct, reason unclear*: benar, tapi heatmap kosong atau tersebar sehingga tidak bisa dinilai.
+  - *Wrong*: prediksinya salah.
+
+  Untuk gambar yang kamu unggah sendiri tidak ada label sebenarnya, jadi yang muncul *Reasoning looks plausible* atau *Reasoning questionable*.
+- **Creator's note**: satu atau dua kalimat yang menjelaskan ke mana model melihat, dalam bahasa biasa. Contoh: "Predicted pituitary tumor but looked at the front of the head (forehead, eye sockets and sinuses), far from the tumor."
+
+Kalau ada 2 atau 3 potongan, hasil gabungannya rata-rata probabilitas semua potongan, dengan catatan berapa potongan yang benar-benar melihat ke tumor.
+
+Penjelasan ini dibuat dengan aturan sederhana di `site/explain.js`, bukan model bahasa. Heatmap dipecah jadi area panas (≥ 50% dari nilai tertinggi), lalu dihitung: berapa yang jatuh di dalam otak, di tepi tengkorak, dan di dalam kotak tumor. Model dianggap melihat tumor jika ≥ 30% area panasnya ada di kotak tumor atau titik terpanasnya ada di dalam kotak. Lokasi diberi nama berdasarkan posisinya di citra (depan kepala, dasar tengkorak, permukaan otak, dan seterusnya). Semua ambang ada di objek `T` di file itu.
 
 ## Hasil
+
+![Halaman hasil](docs/screenshot-hasil.jpg)
 
 ![Confusion matrix](docs/confusion-matrix.png)
 
 Baris adalah kelas sebenarnya, kolom adalah prediksi. Sebagian besar kesalahan DenseNet121 ada di baris glioma: 33 glioma diprediksi meningioma dan 13 diprediksi tanpa tumor.
-
-![Halaman hasil](docs/screenshot-hasil.jpg)
 
 ## Cara kerja
 
 1. **Dataset.** 7.200 citra MRI, 4 kelas.
 2. **Buang duplikat.** 187 citra identik dihapus berdasarkan hash file, tersisa 7.013.
 3. **Split.** 20% data latih dipakai sebagai validasi, proporsi kelas dijaga: 4.343 latih, 1.086 validasi, 1.584 uji.
-4. **Preprocessing.** Grayscale, ambil blob kepala terbesar (garis penggaris dan teks dibuang), potong ke kotaknya, *contrast stretch* persentil 1–99, pad jadi persegi, resize 224×224. Fungsi yang sama dipakai aplikasi (`preprocessing.py`).
+4. **Preprocessing.** Grayscale, ambil blob kepala terbesar (garis penggaris dan teks dibuang), potong ke kotaknya, *contrast stretch* persentil 1–99, pad jadi persegi, resize 224×224. Fungsi yang sama dipakai aplikasi (`preprocessing.py`, dan versi OpenCV.js-nya di `site/worker.js`).
 5. **Augmentasi.** Saat pelatihan citra dibalik, diputar, di-zoom, digeser, dan diubah kontras serta kecerahannya secara acak. Validasi dan uji tidak diaugmentasi.
 6. **Pelatihan.** CNN dilatih dari nol. DenseNet121 dilatih dua tahap: tahap 1 hanya melatih kepala klasifikasi baru, tahap 2 membuka blok `conv3` sampai `conv5` dengan *learning rate* 2e-5. *Label smoothing* 0,1 dan dropout 0,5.
 7. **Evaluasi.** Akurasi, F1, ROC-AUC, jumlah tumor terlewat, dan persentase perhatian Grad-CAM di dalam otak.
@@ -66,7 +81,9 @@ Garis putus-putus menandai mulainya *fine-tuning*. Epoch terbaik tahap 2 adalah 
 
 ![Contoh Grad-CAM](docs/gradcam-benar.png)
 
-Grad-CAM menunjukkan area yang mendorong model ke jawabannya (gambar di atas dari notebook, layer `conv4_block24_concat`). Aplikasi memakai layer `relu` (7×7×1024) untuk DenseNet dan Conv2D terakhir (`conv2d_6`, 28×28×256) untuk CNN, plus *Detail mode* dengan `conv4_block24_concat` (14×14×1024). Di bawah setiap heatmap ada persentase perhatian di dalam otak. Di bawah 50% muncul peringatan *low reliability*.
+Gambar di atas dari notebook (layer `conv4_block24_concat`). Versi online menghitung Grad-CAM langsung di browser dari feature map akhir: layer `relu` (7×7×1024) untuk DenseNet dan Conv2D terakhir (`conv2d_6`, 28×28×256) untuk CNN. Karena kepala klasifikasinya hanya pooling dan lapisan Dense, gradiennya bisa dihitung langsung dari bobot tanpa autodiff.
+
+Area "di dalam otak" dihitung dari outline kepala yang diisi penuh lalu dikikis 12 px, supaya tengkorak dan kulit kepala tidak ikut terhitung. Outline diisi dulu karena area gelap di dalam otak (misalnya ventrikel di FLAIR) sebelumnya ikut terbuang.
 
 ### Yang sudah dicoba
 
@@ -76,25 +93,38 @@ Grad-CAM menunjukkan area yang mendorong model ke jawabannya (gambar di atas dar
 4. Membandingkan layer Grad-CAM `relu` (7×7) dan `conv4` (14×14) tanpa melatih ulang.
 5. BatchNorm di CNN membuat validasi naik turun, jadi dibuang.
 6. Kepala yang lebih kuat (`Dense(256)`) dan membuka `conv3`–`conv5` membuat DenseNet jelas mengalahkan CNN.
+7. Label "Correct / Wrong" saja ternyata tidak cukup, jadi ditambahkan penilaian alasan berdasarkan heatmap dan kotak tumor.
 
 ## Fitur aplikasi
 
-- **Prediksi 1–3 citra dari pasien yang sama** (axial / coronal / sagittal), lewat unggah, seret, atau klik salah satu contoh kasus. Tiap citra diproses terpisah dan dapat kartu hasil sendiri: prediksi, keyakinan, 4 bar probabilitas, waktu inferensi, citra hasil preprocessing, dan overlay Grad-CAM di atasnya.
-- **Hasil gabungan** (2+ citra): rata-rata vektor probabilitas. Muncul peringatan "Views disagree" jika prediksi antar citra berbeda.
-- **Preprocessing sama persis dengan pelatihan** (`preprocessing.py`): potong area otak, normalisasi kontras, pad jadi persegi, resize 224×224.
+- **Prediksi 1–3 citra dari pasien yang sama** (axial / coronal / sagittal), lewat unggah, seret, atau klik salah satu contoh kasus.
 - **Bandingkan kedua model** pada citra yang sama.
-- **Detail mode** untuk DenseNet: heatmap dari `conv4_block24_concat` (14×14), lebih tajam tapi lebih menyebar di sebagian gambar.
-- **Cek keandalan**: persentase perhatian Grad-CAM di dalam otak di bawah setiap heatmap, dengan peringatan jika di bawah `RELIABILITY_THRESHOLD` (0,50) di `config.py`.
-- **Tanda triase**: "Priority referral to radiologist recommended" muncul jika ada citra dengan probabilitas salah satu kelas tumor ≥ 0,5, atau keyakinan gabungan di bawah 0,70. Kedua ambang ada di `config.py`.
+- **Penjelasan heatmap** per citra dan per model, dengan label penilaian dan kotak tumor seperti dijelaskan di atas.
+- **Preprocessing sama persis dengan pelatihan.**
 - Halaman **Results**, **How it works**, dan **About**. Semua angka dan teksnya dibaca dari `data/metrics.json`.
-- Tema terang dan gelap, nyaman dipakai di HP (navigasi bawah, tombol minimal 44 px).
-- Gambar yang diunggah hanya diproses di memori dan tidak disimpan.
+- Tema terang dan gelap, nyaman dipakai di HP.
+- Gambar yang diunggah hanya diproses di perangkat kamu dan tidak disimpan.
 
 Antarmuka aplikasi memakai bahasa Inggris.
 
 ## Menjalankan di komputer sendiri
 
-Butuh Python 3.11.
+Ada dua versi. Versi online adalah situs statis di `web/`. Versi lama memakai NiceGUI dan TensorFlow (`app.py`). Versi NiceGUI masih memakai tampilan lama: tanda triase, *Detail mode*, dan tanpa penjelasan heatmap.
+
+**Situs statis** (sama dengan demo):
+
+```bash
+python scripts/build_web.py
+python -m http.server 8000 --directory web
+```
+
+Buka http://localhost:8000. Tambahkan `?dev=1` di URL untuk menyimpan data heatmap di hasil, berguna saat menyetel ambang di `site/explain.js`. Tes aturan penjelasan:
+
+```bash
+node site/explain.test.js
+```
+
+**Versi NiceGUI** (butuh Python 3.11):
 
 ```bash
 py -3.11 -m venv .venv          # Windows; macOS/Linux: python3.11 -m venv .venv
@@ -103,42 +133,29 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Buka http://localhost:7860. Halaman langsung terbuka, model dimuat di latar belakang. Selama model dimuat, tombol prediksi nonaktif dan muncul status "Loading models…".
+Buka http://localhost:7860. Kalau file model tidak ada, aplikasi berjalan dalam **mode demo** dengan prediksi palsu.
 
-Kalau file model tidak ada, aplikasi berjalan dalam **mode demo**: prediksinya palsu dan ada label "Demo mode". Untuk mencoba tampilan saja tanpa TensorFlow, cukup `pip install nicegui numpy pillow`.
-
-Cek modul inferensi (tanpa TensorFlow):
+Skrip lain:
 
 ```bash
-python inference.py
-```
-
-Cek preprocessing terhadap notebook. Skrip ini menyimpan grid sebelum | sesudah untuk 3 sampel (atau gambar yang kamu berikan):
-
-```bash
-python check_preprocessing.py
-python check_preprocessing.py samples/glioma_axial.jpg --out preprocess_check.png
-```
-
-Uji semua sampel dengan model asli dan tulis hasilnya ke `data/metrics.json` → `external_test` (tampil di halaman Results):
-
-```bash
-python scripts/evaluate_samples.py
+python inference.py                 # cek modul inferensi (tanpa TensorFlow)
+python check_preprocessing.py       # simpan grid sebelum | sesudah preprocessing
+python scripts/evaluate_samples.py  # uji semua sampel, tulis external_test ke data/metrics.json
 ```
 
 ## Mengganti atau menambah isi
 
 **Model.** Simpan `cnn_baseline.keras`, `densenet121_finetuned.keras`, dan `model_info.json` di `models/`. Model harus dilatih dengan `preprocess_np` yang sama seperti di `preprocessing.py`. Versi Keras di `requirements.txt` (3.15.1) harus sama dengan versi saat model disimpan. Detail ada di [models/README.md](models/README.md).
 
-**Angka setelah melatih ulang.** Ubah `data/metrics.json`, lalu muat ulang halaman. Server tidak perlu di-restart.
+**Angka setelah melatih ulang.** Ubah `data/metrics.json`, lalu bangun ulang situs.
 
-**Pengaturan.** Ambang triase, layer Grad-CAM (`relu`, dan `conv4_block24_concat` untuk Detail mode), ambang keandalan, dan ukuran citra ada di `config.py`. Parameter preprocessing adalah nilai default `preprocess_np` di `preprocessing.py`.
+**Pengaturan.** Ukuran citra, layer Grad-CAM, dan pengikisan outline otak (`BRAIN_ERODE_PX`, `SURFACE_PX`) ada di `config.py`. Ambang penjelasan heatmap ada di `site/explain.js`.
 
-**Sampel.** Taruh gambar di `samples/` dan daftarkan di `samples/samples.json`. Citra dengan `case_id` sama dimuat bersama sebagai satu pasien. Aturan lisensinya ada di [samples/README.md](samples/README.md).
+**Sampel.** Taruh gambar di `samples/` dan daftarkan di `samples/samples.json`. Citra dengan `case_id` sama dimuat bersama sebagai satu pasien. Untuk citra tumor, isi `tumor_box` dengan `[x0, y0, x1, y1]` dalam pecahan 0–1 dari citra 224×224 hasil preprocessing. Aturan lisensinya ada di [samples/README.md](samples/README.md).
 
 ## Deploy ke Hugging Face Spaces (gratis)
 
-Space Docker dan Gradio sekarang butuh langganan PRO. Jadi versi online dibuat sebagai **Space statis** yang gratis: model diubah ke ONNX dan dijalankan di browser pengunjung dengan ONNX Runtime Web, preprocessing memakai OpenCV.js, dan Grad-CAM dihitung dari bobot lapisan akhir model. Hasilnya sama dengan versi Python (selisih probabilitas di bawah 0,0001). Satu yang tidak ikut: *Detail mode*, karena layernya terlalu dalam untuk dihitung tanpa autodiff.
+Space Docker dan Gradio sekarang butuh langganan PRO. Jadi versi online dibuat sebagai **Space statis** yang gratis: model diubah ke ONNX dan dijalankan di browser dengan ONNX Runtime Web, preprocessing memakai OpenCV.js, dan Grad-CAM dihitung dari bobot lapisan akhir model. Hasilnya sama dengan versi Python (selisih probabilitas di bawah 0,0001).
 
 1. Ubah model ke ONNX (sekali setiap selesai melatih ulang, butuh TensorFlow, `tf2onnx`, dan `onnxruntime`):
    ```bash
@@ -150,13 +167,14 @@ Space Docker dan Gradio sekarang butuh langganan PRO. Jadi versi online dibuat s
    ```bash
    python scripts/build_web.py
    ```
-   Coba dulu di komputer sendiri: `python -m http.server 8000 --directory web`, lalu buka http://localhost:8000.
 3. Unggah `web/` ke Space (login dulu dengan `hf auth login`, token Write):
    ```bash
    hf upload irgishalby/brain-mri-tumor-classifier web . --repo-type space
    ```
 
-Versi NiceGUI + TensorFlow (`app.py`, `Dockerfile`) tetap bisa dijalankan di komputer sendiri atau di hosting Docker lain:
+Mengubah kode di sini tidak otomatis memperbarui Space. Ulangi langkah 2 dan 3 setiap ada perubahan.
+
+Versi NiceGUI bisa dijalankan di hosting Docker lain:
 
 ```bash
 docker build -t mri-app .
@@ -166,31 +184,36 @@ docker run -p 7860:7860 mri-app
 ## Struktur proyek
 
 ```
-app.py              titik masuk (route, file statis, ui.run)
-config.py           semua konstanta yang bisa diatur (ambang triase, layer Grad-CAM, ukuran citra)
+app.py              titik masuk versi NiceGUI (route, file statis, ui.run)
+config.py           konstanta yang bisa diatur (ukuran citra, layer Grad-CAM, outline otak)
 preprocessing.py    preprocess_np: sama persis dengan notebook pelatihan
 inference.py        memuat model, prediksi, Grad-CAM, cek perhatian di dalam otak, mode demo
 check_preprocessing.py  simpan sebelum | sesudah preprocessing untuk dicek
-scripts/evaluate_samples.py  uji semua sampel, tulis external_test ke metrics.json
-pages/              satu file per halaman + layout bersama
-static/             app.css (desain) dan app.js (penggeser, drag and drop)
-data/metrics.json   semua angka dan teks halaman 2 sampai 4
+pages/              halaman NiceGUI + layout bersama
+static/             CSS dan JS versi NiceGUI
+data/metrics.json   semua angka dan teks halaman Results, How it works, About
 models/             file .keras (Git LFS)
-samples/            12 sampel + samples.json
-assets/gallery/     Grad-CAM versi pertama (sebelum perbaikan) untuk galeri
-assets/curves/      kurva pelatihan dari notebook
+samples/            12 sampel + samples.json (termasuk kotak tumor)
+assets/             galeri Grad-CAM versi pertama dan kurva pelatihan
 notebook/           notebook pelatihan (.ipynb) dan versi HTML-nya
 docs/               gambar untuk README ini
-site/               kode situs statis: predict.js (UI), worker.js (OpenCV.js), site.css, README Space
+site/               kode situs statis:
+  predict.js          UI halaman prediksi
+  explain.js          aturan penjelasan heatmap (+ explain.test.js)
+  worker.js           preprocessing dan overlay dengan OpenCV.js
+  site.css, app.js    desain dan navigasi
+  README.md           README untuk Space
 scripts/export_web.py   ubah model .keras ke ONNX + bobot kepala untuk Grad-CAM di browser
 scripts/build_web.py    bangun situs statis ke web/ (tidak di-commit)
+scripts/evaluate_samples.py  uji semua sampel, tulis external_test ke metrics.json
 ```
 
 ## Keterbatasan
 
 - Citra tanpa tumor berasal dari sumber dan jenis MRI yang berbeda (kebanyakan FLAIR/T2) dibanding citra tumor (kebanyakan T1 kontras, 512×512). Kedua model sebagian belajar jenis scan: beberapa glioma T2 diprediksi tanpa tumor. Preprocessing mengurangi masalah ini, tapi tidak menghilangkannya.
 - Glioma kelas terlemah (recall DenseNet 88%).
-- Grad-CAM hanya bisa mengukur apakah model melihat ke dalam otak, bukan ke tumornya, karena dataset tidak punya mask tumor. Sekitar 35–40% perhatian DenseNet masih jatuh di luar otak.
+- Dataset tidak punya mask tumor. Penilaian "melihat ke tumor" hanya ada untuk 9 citra contoh yang kotaknya kami gambar sendiri. Untuk gambar lain, aplikasi hanya bisa menilai apakah lokasinya masuk akal untuk jenis tumor itu.
+- Aturan penjelasan disetel pada 12 contoh, jadi bisa meleset di gambar lain. Pada potongan bawah, rongga mata dan sinus masih bisa terhitung sebagai jaringan otak.
 - Belum divalidasi dengan mesin MRI rumah sakit di Indonesia. Bukan alat medis.
 
 ## Kredit
@@ -199,4 +222,4 @@ scripts/build_web.py    bangun situs statis ke web/ (tidak di-commit)
 - Dataset: [Brain Tumor MRI Dataset](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset) (Kaggle, masoudnickparvar)
 - Sampel scan tumor: [Radiopaedia.org](https://radiopaedia.org), CC BY-NC-SA 3.0. [isi: link kasus dan nama penulis tiap gambar di `samples/samples.json`]
 - Sampel scan tanpa tumor: data uji dari dataset Kaggle di atas
-- Dibangun dengan [NiceGUI](https://nicegui.io) dan TensorFlow
+- Dibangun dengan [ONNX Runtime Web](https://onnxruntime.ai), [OpenCV.js](https://docs.opencv.org), [NiceGUI](https://nicegui.io), dan TensorFlow
