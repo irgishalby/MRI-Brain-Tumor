@@ -6,3 +6,6 @@ __pycache__/
 .vscode/
 .idea/
 preprocess_check.png
+
+# static site build output (python scripts/build_web.py)
+web/

@@ -26,9 +26,9 @@ HEATMAP_ALPHA = 0.4  # weight of the jet heatmap over the preprocessed image
 
 # Reliability check: share of Grad-CAM heat inside the brain interior.
 BRAIN_ERODE_PX = 12  # erode the head mask by this many pixels (25x25 kernel) to drop skull and scalp
+SURFACE_PX = 22  # explain.js: brain within this many pixels of the brain edge counts as 'brain surface'
 RELIABILITY_THRESHOLD = 0.50  # below this, warn; a random heatmap scores ~0.45
 
 MAX_IMAGES = 3  # images per patient on the Predict page
 MAX_UPLOAD_MB = 10
 RECENT_MAX = 5  # "Recent predictions" strip length
-VIEWS = ["axial", "coronal", "sagittal"]

@@ -3,3 +3,9 @@
 __pycache__/
 *.pyc
 .nicegui/
+# not needed at runtime
+docs/
+scripts/
+check_preprocessing.py
+preprocess_check.png
+notebook/*.ipynb

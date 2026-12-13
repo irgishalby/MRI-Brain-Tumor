@@ -216,7 +216,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
   display: grid; place-items: center; font-size: .8rem; font-weight: 700; background: rgba(0,0,0,.65); color: #fff;
 }
 .slot-pick[aria-pressed="true"] .num-badge { background: var(--accent); color: var(--accent-ink); }
-.slot-bar { display: flex; align-items: center; gap: 4px; }
+.slot-bar { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .slot.add {
   aspect-ratio: 1; align-items: center; justify-content: center; gap: 8px; border: 1.5px dashed var(--line); border-radius: var(--r-md);
   background: none; color: var(--ink-2); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; padding: 12px; text-align: center;

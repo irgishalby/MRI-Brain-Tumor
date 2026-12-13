@@ -275,9 +275,6 @@ async def predict_page():
                             html(f'<img src="{img["thumb"]}" alt=""><span class="num-badge">{i + 1}</span>')
                         pick.on("click", lambda img=img: toggle(img))
                         with ui.element("div").classes("slot-bar"):
-                            ui.select({"": "View?", **{v: v.capitalize() for v in config.VIEWS}}, value=img["view"] or "",
-                                      on_change=lambda e, img=img: (img.update(view=e.value or None), render_cards())) \
-                                .props(f'dense outlined options-dense aria-label="View of image {i + 1}"').classes("grow")
                             ui.button(icon="close", on_click=lambda img=img: remove(img)) \
                                 .props(f'flat round dense aria-label="Remove image {i + 1}"')
                 if len(imgs) < config.MAX_IMAGES:
@@ -291,8 +288,7 @@ async def predict_page():
                 with ui.element("button").classes("btn btn-ghost").props("type=button").on("click", clear):
                     ui.icon("restart_alt")
                     html("Start over", tag="span")
-                hint = (" · tap an image to use only that view, tap others to add them"
-                        if len(imgs) > 1 else "")
+                hint = " · tap an image to leave it out or add it back" if len(imgs) > 1 else ""
                 html(f"{len(active())} of {len(imgs)} images in the result{hint}", tag="span").classes("t-small")
 
     def model_result(k: str):
@@ -514,16 +510,10 @@ async def predict_page():
         await analyse()
 
     def toggle(img: dict):
-        """All selected: tap = only this view. Otherwise tap adds/removes it; removing the last selects all again."""
-        imgs = state["images"]
-        if all(x["on"] for x in imgs) and len(imgs) > 1:
-            for x in imgs:
-                x["on"] = x is img
-        else:
-            img["on"] = not img["on"]
-            if not any(x["on"] for x in imgs):
-                for x in imgs:
-                    x["on"] = True
+        """Tap turns an image off or back on. The last image left on stays on."""
+        if img["on"] and sum(x["on"] for x in state["images"]) == 1:
+            return
+        img["on"] = not img["on"]
         render_all()  # results for every image are already computed: no new model run
 
     def remove(img: dict):

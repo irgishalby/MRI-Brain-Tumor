@@ -1,5 +1,5 @@
 ---
-title: Brain MRI Tumor Classifier (unfinished)
+title: Brain MRI Tumor Classifier
 emoji: 🧠
 colorFrom: green
 colorTo: gray
@@ -12,6 +12,7 @@ pinned: false
 
 Aplikasi web untuk mengklasifikasikan citra MRI otak ke empat kelas: **glioma**, **meningioma**, **tumor pituitari**, dan **tanpa tumor**. Ada dua model Keras di dalamnya, CNN sederhana sebagai pembanding dan DenseNet121 hasil *fine-tuning*. Setiap prediksi dilengkapi heatmap Grad-CAM yang menunjukkan bagian citra yang paling memengaruhi jawaban model.
 
+**Demo:** https://huggingface.co/spaces/irgishalby/brain-mri-tumor-classifier (model berjalan langsung di browser, gambar tidak diunggah ke mana pun)
 
 ![Halaman prediksi](docs/screenshot-prediksi.png)
 
@@ -135,22 +136,27 @@ python scripts/evaluate_samples.py
 
 **Sampel.** Taruh gambar di `samples/` dan daftarkan di `samples/samples.json`. Citra dengan `case_id` sama dimuat bersama sebagai satu pasien. Aturan lisensinya ada di [samples/README.md](samples/README.md).
 
-## Deploy ke Hugging Face Spaces
+## Deploy ke Hugging Face Spaces (gratis)
 
-1. Buat Space baru di https://huggingface.co/new-space, pilih SDK **Docker** (template kosong).
-2. Clone Space-nya, salin isi proyek ini ke dalamnya. Blok YAML di bagian atas README ini wajib ada.
-3. File `.keras` besar (`densenet121_finetuned.keras` 85 MB) dan Spaces menolak file di atas 10 MB tanpa Git LFS. `.gitattributes` sudah berisi aturannya; kalau belum ada, jalankan `git lfs track "*.keras"`:
+Space Docker dan Gradio sekarang butuh langganan PRO. Jadi versi online dibuat sebagai **Space statis** yang gratis: model diubah ke ONNX dan dijalankan di browser pengunjung dengan ONNX Runtime Web, preprocessing memakai OpenCV.js, dan Grad-CAM dihitung dari bobot lapisan akhir model. Hasilnya sama dengan versi Python (selisih probabilitas di bawah 0,0001). Satu yang tidak ikut: *Detail mode*, karena layernya terlalu dalam untuk dihitung tanpa autodiff.
+
+1. Ubah model ke ONNX (sekali setiap selesai melatih ulang, butuh TensorFlow, `tf2onnx`, dan `onnxruntime`):
    ```bash
-   git lfs install
-   git lfs track "*.keras"
-   git add .gitattributes
-   git add .
-   git commit -m "Deploy app"
-   git push
+   pip install tf2onnx onnxruntime
+   python scripts/export_web.py
    ```
-4. Space akan membangun `Dockerfile` dan menjalankan aplikasi di port 7860. Log build ada di tab **Logs**.
+   Skrip ini sekaligus mengecek bahwa probabilitas dan heatmap ONNX sama dengan TensorFlow.
+2. Bangun situs statis ke folder `web/`:
+   ```bash
+   python scripts/build_web.py
+   ```
+   Coba dulu di komputer sendiri: `python -m http.server 8000 --directory web`, lalu buka http://localhost:8000.
+3. Unggah `web/` ke Space (login dulu dengan `hf auth login`, token Write):
+   ```bash
+   hf upload irgishalby/brain-mri-tumor-classifier web . --repo-type space
+   ```
 
-Uji image Docker di komputer sendiri dulu:
+Versi NiceGUI + TensorFlow (`app.py`, `Dockerfile`) tetap bisa dijalankan di komputer sendiri atau di hosting Docker lain:
 
 ```bash
 docker build -t mri-app .
@@ -175,6 +181,9 @@ assets/gallery/     Grad-CAM versi pertama (sebelum perbaikan) untuk galeri
 assets/curves/      kurva pelatihan dari notebook
 notebook/           notebook pelatihan (.ipynb) dan versi HTML-nya
 docs/               gambar untuk README ini
+site/               kode situs statis: predict.js (UI), worker.js (OpenCV.js), site.css, README Space
+scripts/export_web.py   ubah model .keras ke ONNX + bobot kepala untuk Grad-CAM di browser
+scripts/build_web.py    bangun situs statis ke web/ (tidak di-commit)
 ```
 
 ## Keterbatasan

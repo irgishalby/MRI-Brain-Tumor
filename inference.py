@@ -123,8 +123,11 @@ def overlay(pre: np.ndarray, cam: np.ndarray) -> np.ndarray:
 
 
 def brain_interior_mask(pre: np.ndarray) -> np.ndarray:
-    """Head area (pixel > 0) eroded by config.BRAIN_ERODE_PX so skull and scalp don't count."""
-    head = (pre[..., 0] > 0).astype(np.uint8)
+    """Head area (pixel > 0, holes filled) eroded by config.BRAIN_ERODE_PX so skull and scalp don't count.
+    Filling first matters: dark areas inside the head (ventricles on FLAIR) are 0 and eroding them ate the brain around them."""
+    raw = (pre[..., 0] > 0).astype(np.uint8)
+    contours, _ = cv2.findContours(raw, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    head = cv2.drawContours(np.zeros_like(raw), contours, -1, 1, cv2.FILLED)
     k = np.ones((2 * config.BRAIN_ERODE_PX + 1,) * 2, np.uint8)
     return cv2.erode(head, k) > 0
 

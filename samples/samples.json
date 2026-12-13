@@ -11,7 +11,14 @@
     "license": "CC BY-NC-SA 3.0",
     "source_url": "https://radiopaedia.org/cases/exophytic-brainstem-glioma",
     "known_limitation": false,
-    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')"
+    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')",
+    "tumor_box": [
+      0.39,
+      0.48,
+      0.64,
+      0.73
+    ],
+    "_tumor_box": "x0, y0, x1, y1 as fractions of the preprocessed 224x224 model input; check with index.html?boxes=1"
   },
   {
     "case_id": "glioma-1",
@@ -25,7 +32,14 @@
     "license": "CC BY-NC-SA 3.0",
     "source_url": "https://radiopaedia.org/cases/exophytic-brainstem-glioma",
     "known_limitation": false,
-    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')"
+    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')",
+    "tumor_box": [
+      0.33,
+      0.55,
+      0.7,
+      0.88
+    ],
+    "_tumor_box": "x0, y0, x1, y1 as fractions of the preprocessed 224x224 model input; check with index.html?boxes=1"
   },
   {
     "case_id": "glioma-1",
@@ -39,7 +53,14 @@
     "license": "CC BY-NC-SA 3.0",
     "source_url": "https://radiopaedia.org/cases/exophytic-brainstem-glioma",
     "known_limitation": false,
-    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')"
+    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')",
+    "tumor_box": [
+      0.6,
+      0.48,
+      0.85,
+      0.82
+    ],
+    "_tumor_box": "x0, y0, x1, y1 as fractions of the preprocessed 224x224 model input; check with index.html?boxes=1"
   },
   {
     "case_id": "meningioma-1",
@@ -53,7 +74,14 @@
     "license": "CC BY-NC-SA 3.0",
     "source_url": "https://radiopaedia.org/cases/meningioma-114",
     "known_limitation": false,
-    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')"
+    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')",
+    "tumor_box": [
+      0.57,
+      0.55,
+      0.8,
+      0.86
+    ],
+    "_tumor_box": "x0, y0, x1, y1 as fractions of the preprocessed 224x224 model input; check with index.html?boxes=1"
   },
   {
     "case_id": "meningioma-1",
@@ -67,7 +95,14 @@
     "license": "CC BY-NC-SA 3.0",
     "source_url": "https://radiopaedia.org/cases/meningioma-114",
     "known_limitation": false,
-    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')"
+    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')",
+    "tumor_box": [
+      0.55,
+      0.07,
+      0.79,
+      0.4
+    ],
+    "_tumor_box": "x0, y0, x1, y1 as fractions of the preprocessed 224x224 model input; check with index.html?boxes=1"
   },
   {
     "case_id": "meningioma-1",
@@ -81,7 +116,14 @@
     "license": "CC BY-NC-SA 3.0",
     "source_url": "https://radiopaedia.org/cases/meningioma-114",
     "known_limitation": false,
-    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')"
+    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')",
+    "tumor_box": [
+      0.48,
+      0.04,
+      0.8,
+      0.34
+    ],
+    "_tumor_box": "x0, y0, x1, y1 as fractions of the preprocessed 224x224 model input; check with index.html?boxes=1"
   },
   {
     "case_id": "pituitary-1",
@@ -95,7 +137,14 @@
     "license": "CC BY-NC-SA 3.0",
     "source_url": "https://radiopaedia.org/cases/pituitary-metastasis",
     "known_limitation": false,
-    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')"
+    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')",
+    "tumor_box": [
+      0.44,
+      0.33,
+      0.6,
+      0.53
+    ],
+    "_tumor_box": "x0, y0, x1, y1 as fractions of the preprocessed 224x224 model input; check with index.html?boxes=1"
   },
   {
     "case_id": "pituitary-1",
@@ -109,7 +158,14 @@
     "license": "CC BY-NC-SA 3.0",
     "source_url": "https://radiopaedia.org/cases/pituitary-metastasis",
     "known_limitation": false,
-    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')"
+    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')",
+    "tumor_box": [
+      0.42,
+      0.39,
+      0.62,
+      0.58
+    ],
+    "_tumor_box": "x0, y0, x1, y1 as fractions of the preprocessed 224x224 model input; check with index.html?boxes=1"
   },
   {
     "case_id": "pituitary-1",
@@ -123,7 +179,14 @@
     "license": "CC BY-NC-SA 3.0",
     "source_url": "https://radiopaedia.org/cases/pituitary-metastasis",
     "known_limitation": false,
-    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')"
+    "_TODO": "fill sequence and author (Radiopaedia: 'Case contributed by ...')",
+    "tumor_box": [
+      0.43,
+      0.38,
+      0.6,
+      0.54
+    ],
+    "_tumor_box": "x0, y0, x1, y1 as fractions of the preprocessed 224x224 model input; check with index.html?boxes=1"
   },
   {
     "case_id": "notumor-1",
